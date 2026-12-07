@@ -13,6 +13,7 @@
   --ink:#4f3d2b; --shadow:rgba(110,80,50,.2);
 }
 *{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;max-width:100%;overflow-x:hidden}
 body{background:radial-gradient(ellipse at top,#fdf8f2,var(--bg) 70%);color:var(--ink);
   font:19px/1.6 "Cormorant Garamond",Georgia,serif;overflow-x:hidden;min-height:100vh}
 body.locked{overflow:hidden}
@@ -29,7 +30,7 @@ body.locked{overflow:hidden}
 #intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;
   background:radial-gradient(circle,#fbf4ea,#e8d6bf);transition:opacity 1s,visibility 1s}
 #intro.hide{opacity:0;visibility:hidden}
-.env-wrap{text-align:center}
+.env-wrap{text-align:center;width:100%;padding:0 20px}
 .envelope{position:relative;width:min(320px,80vw);aspect-ratio:3/2;margin:0 auto 28px;cursor:pointer;
   animation:float 3s ease-in-out infinite;perspective:800px}
 @keyframes float{50%{transform:translateY(-10px)}}
@@ -42,18 +43,18 @@ body.locked{overflow:hidden}
   transform-origin:top;transition:transform .8s ease;z-index:4}
 .env-letter{position:absolute;left:8%;right:8%;top:10%;bottom:8%;background:var(--paper);border-radius:4px;
   z-index:2;display:grid;place-items:center;transition:transform 1s .6s ease}
-.env-letter span{font-size:40px}
+.env-letter span{font-size:clamp(22px,7vw,32px);line-height:1.1;text-align:center;padding:0 10px}
 .seal{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:5;width:62px;height:62px;
   border-radius:50%;background:radial-gradient(circle at 35% 35%,#d1ad74,#8d6a3a);display:grid;place-items:center;
   color:#fff8ec;font:700 26px "Cormorant Garamond",serif;box-shadow:0 4px 10px rgba(0,0,0,.25);transition:opacity .4s}
 .envelope.open .env-flap{transform:rotateX(180deg);z-index:1}
 .envelope.open .seal{opacity:0}
 .envelope.open .env-letter{transform:translateY(-55%)}
-.tap{letter-spacing:.15em;font-size:15px;color:var(--gold);animation:pulse 2s infinite}
+.tap{letter-spacing:.12em;font-size:15px;color:var(--gold);animation:pulse 2s infinite}
 @keyframes pulse{50%{opacity:.4}}
 
 /* ---------- Жалпы ---------- */
-section{position:relative;padding:90px 20px;text-align:center}
+section{position:relative;padding:90px 20px;text-align:center;overflow-x:clip;overflow-y:visible}
 .card{max-width:640px;margin:0 auto;background:var(--paper);border:1px solid var(--gold-l);
   padding:56px 32px;border-radius:4px;position:relative;box-shadow:0 20px 50px var(--shadow)}
 .card::before{content:"";position:absolute;inset:10px;border:1px solid var(--gold-l);border-radius:2px;pointer-events:none}
