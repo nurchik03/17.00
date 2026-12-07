@@ -13,7 +13,6 @@
   --ink:#4f3d2b; --shadow:rgba(110,80,50,.2);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
 body{background:radial-gradient(ellipse at top,#fdf8f2,var(--bg) 70%);color:var(--ink);
   font:19px/1.6 "Cormorant Garamond",Georgia,serif;overflow-x:hidden;min-height:100vh}
 body.locked{overflow:hidden}
@@ -217,8 +216,11 @@ footer .script{font-size:40px}
   <p class="script" id="from"></p>
 </footer>
 
-<!-- Музыка (каалосоңуз): music.mp3 файлын index.html менен бир папкага салыңыз -->
-<audio id="audio" src="music.mp3" loop preload="none"></audio>
+<!-- Музыка: music.mp3 (же musi.mp3) файлын index.html менен бир папкага салыңыз -->
+<audio id="audio" loop preload="auto">
+  <source src="music.mp3" type="audio/mpeg">
+  <source src="musi.mp3" type="audio/mpeg">
+</audio>
 
 <script>
 {
@@ -227,8 +229,11 @@ const CONFIG = {
   who: "Апабыздын мааракеси",              // башкы экрандагы жазуу (мисалы: "Гүлнара апанын мааракеси")
   from: "Балдары жана неберелери",         // ылдыйдагы кол коюу
   date: "2026-12-09T17:00:00",             // күнү жана убактысы
+  venueName: "",                           // жайдын аты (керек болбосо бош калтырыңыз)
   venueAddr: "Бишкек ш., Переулок Боровской 74",
   mapUrl: "https://2gis.kg/bishkek/geo/15763234350960708/74.595187,42.911113",
+  autoOpen: 1500,                          // конверт канча миллисекунддан кийин өзү ачылат
+  autoScroll: true,                        // барак өзү видео сыяктуу ылдый жылабы (true / false)
   // Сүрөттөр: файл аты жана астындагы жазуу
   photos: [
     ["surot1.jpg", "Тоолордун кучагында"],
@@ -249,7 +254,8 @@ $("who").textContent = CONFIG.who;
 $("from").textContent = CONFIG.from;
 $("dateText").textContent = dateStr;
 $("dateText2").textContent = dateStr;
-$("venueName").textContent = CONFIG.venueName;
+$("venueName").textContent = CONFIG.venueName || "";
+if (!CONFIG.venueName) $("venueName").nextElementSibling.remove();
 $("venueAddr").textContent = CONFIG.venueAddr;
 $("venueMap").href = CONFIG.mapUrl;
 
@@ -258,7 +264,7 @@ const effects = ["from-left", "from-right", "zoom", "flip"];
 $("gallery").innerHTML = CONFIG.photos.map(([src, cap], i) => `
   <div class="photo ${effects[i % effects.length]}">
     <div class="frame" style="--tilt:${i % 2 ? 3 : -3}deg">
-      <img src="${src}" alt="${cap}" loading="lazy">
+      <img src="${src}" alt="${cap}">
       <p>${cap}</p>
     </div>
   </div>`).join("");
@@ -285,8 +291,11 @@ function openEnvelope(){
     splitLetters($("who"));
     startSky();
     tryMusic();
+    if (CONFIG.autoScroll) autoTour();
   }, 1700);
 }
+// Конверт өзү ачылат
+setTimeout(openEnvelope, CONFIG.autoOpen);
 $("envelope").addEventListener("click", openEnvelope);
 $("envelope").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") openEnvelope(); });
 
@@ -308,30 +317,83 @@ function startSky(){
 
 // Музыка
 const audio = $("audio"), mBtn = $("music");
+let musicOff = false;   // конок өзү өчүрдүбү
+function setPlaying(on){ mBtn.classList.toggle("on", on); mBtn.textContent = on ? "♪" : "🔇"; }
+function playMusic(){ audio.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); }
 function tryMusic(){
-  audio.play().then(() => { mBtn.style.display = "block"; mBtn.classList.add("on"); }).catch(() => {});
+  mBtn.style.display = "block";
+  playMusic();
 }
+// Браузер музыканы өзү коё бербесе — экранга биринчи тийгенде күйөт
+["pointerdown", "touchend", "keydown"].forEach(ev => addEventListener(ev, e => {
+  if (e.target === mBtn || musicOff || !audio.paused) return;
+  playMusic();
+}));
 mBtn.addEventListener("click", () => {
-  if (audio.paused) { audio.play(); mBtn.classList.add("on"); }
-  else { audio.pause(); mBtn.classList.remove("on"); }
+  if (audio.paused) { musicOff = false; playMusic(); }
+  else { musicOff = true; audio.pause(); setPlaying(false); }
 });
 
 // Таймер
 function tick(){
-  let diff = Math.max(0, event - new Date());
+  let diff = event - new Date();
+  if (diff <= 0) {
+    document.querySelector(".timer").innerHTML =
+      '<p style="grid-column:1/-1;font-size:28px;color:var(--gold)">Маараке башталды! ♡</p>';
+    clearInterval(timerId);
+    return;
+  }
   const d = Math.floor(diff / 864e5); diff -= d * 864e5;
   const h = Math.floor(diff / 36e5);  diff -= h * 36e5;
   const m = Math.floor(diff / 6e4);   diff -= m * 6e4;
   $("d").textContent = d; $("h").textContent = h;
   $("m").textContent = m; $("s").textContent = Math.floor(diff / 1000);
 }
-tick(); setInterval(tick, 1000);
+const timerId = setInterval(tick, 1000);
+tick();
 
 // Скроллдо чыгуу
 const io = new IntersectionObserver(es => es.forEach(e => {
   if (e.isIntersecting) { e.target.classList.add("show"); io.unobserve(e.target); }
 }), {threshold: .2});
 document.querySelectorAll(".reveal, .photo").forEach(el => io.observe(el));
+
+// ===== Видео сыяктуу өзү жылуу =====
+let playing = false;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function stopTour(){ playing = false; }
+function glideTo(y, dur){
+  return new Promise(res => {
+    const start = scrollY, dist = y - start, t0 = performance.now();
+    function frame(t){
+      if (!playing) return res();
+      const k = Math.min(1, (t - t0) / dur);
+      const e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;   // жумшак ылдамдык
+      window.scrollTo({top: start + dist * e, behavior: "instant"});
+      k < 1 ? requestAnimationFrame(frame) : res();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+async function autoTour(){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  playing = true;
+  // Колдонуучу өзү жылдырса — автоматтык жылуу токтойт
+  ["wheel", "touchmove"].forEach(ev =>
+    addEventListener(ev, stopTour, {once: true, passive: true}));
+  await wait(3500);                                    // башкы экранды көрүп турсун
+  const stops = document.querySelectorAll("section:not(#hero) .card, .gallery .photo, .timer, footer");
+  for (const el of stops) {
+    if (!playing) return;
+    const r = el.getBoundingClientRect();
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const y = Math.min(max, Math.max(0, scrollY + r.top - (innerHeight - r.height) / 2));
+    const dur = Math.min(3000, Math.max(1300, Math.abs(y - scrollY) * 2.2));
+    await glideTo(y, dur);
+    await wait(el.classList.contains("photo") ? 2200 : 2800);   // ар бир бөлүмдө бир аз токтоп турат
+  }
+  playing = false;                                      // аягында токтойт, андан ары сайт кадимкидей иштейт
+}
 }
 </script>
 </body>
